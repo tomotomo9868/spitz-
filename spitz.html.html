@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPITZ SONG GACHA（スピッツ曲ガチャ）</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (Inter & Noto Sans JP) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+            display: ['"Inter"', '"Noto Sans JP"', 'sans-serif']
+          },
+          animation: {
+            'spin-slow': 'spin 2.2s linear infinite',
+            'float': 'float 4s ease-in-out infinite',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-6px)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-sky-50 via-white to-emerald-50 text-slate-800 flex flex-col justify-between selection:bg-sky-200 selection:text-sky-900">
+
+  <!-- 背景の爽やかな光と風の装飾 -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+    <div class="absolute -top-28 -left-24 w-96 h-96 bg-sky-200/40 rounded-full blur-3xl"></div>
+    <div class="absolute top-1/3 -right-28 w-96 h-96 bg-emerald-200/35 rounded-full blur-3xl"></div>
+    <div class="absolute -bottom-24 left-1/4 w-80 h-80 bg-cyan-200/30 rounded-full blur-3xl"></div>
+  </div>
+
+  <!-- メインコンテンツ -->
+  <main class="w-full max-w-5xl mx-auto px-4 py-8 sm:py-12 flex-grow flex flex-col items-center">
+
+    <!-- ヘッダー -->
+    <header class="text-center w-full max-w-2xl mb-8">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/80 backdrop-blur-sm border border-sky-200 text-xs sm:text-sm font-display font-bold tracking-widest text-sky-600 uppercase shadow-sm mb-3">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        Wikipedia Song Archive Roulette
+      </div>
+
+      <h1 class="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight text-slate-800 mb-3">
+        <span class="bg-gradient-to-r from-sky-600 via-cyan-600 to-emerald-500 bg-clip-text text-transparent">
+          SPITZ SONG GACHA
+        </span>
+        <span class="block text-lg sm:text-2xl font-bold text-slate-600 mt-1">
+          （スピッツ曲ガチャ）
+        </span>
+      </h1>
+
+      <p class="text-slate-600 text-xs sm:text-sm leading-relaxed mb-5">
+        日本語版Wikipediaの楽曲アーカイブからスピッツの名曲をランダム抽選！<br class="hidden sm:inline">
+        記事ボリューム（バイト数）に応じて <span class="text-amber-600 font-bold">SSR</span> 〜 <span class="text-emerald-700 font-bold">N</span> のレア度が決まります。
+      </p>
+
+      <!-- 読み込み状況ステータス -->
+      <div id="statusBadge" class="inline-flex items-center gap-2.5 bg-white/90 backdrop-blur-sm border border-sky-200/80 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-medium text-slate-700 shadow-sm">
+        <svg id="statusSpinner" class="animate-spin h-4 w-4 text-sky-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <span id="statusText">Wikipediaから楽曲リストを読み込み中...</span>
+      </div>
+    </header>
+
+    <!-- エラーメッセージ表示領域（alertの代替） -->
+    <div id="errorBox" class="hidden w-full max-w-md mb-6 bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-2xl text-sm text-center shadow-sm">
+      <p id="errorText"></p>
+    </div>
+
+    <!-- ガチャ操作ボタン -->
+    <section class="w-full max-w-lg grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 mb-7">
+      <!-- 単発ガチャボタン -->
+      <button
+        id="singleBtn"
+        type="button"
+        disabled
+        onclick="startGacha(1)"
+        class="group relative overflow-hidden rounded-2xl bg-white text-sky-700 font-bold py-4 px-6 shadow-md shadow-sky-900/5 border-2 border-sky-200 hover:border-sky-400 hover:bg-sky-50/70 active:scale-[0.98] transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none flex flex-col items-center justify-center cursor-pointer"
+      >
+        <span class="text-[11px] font-display tracking-widest text-emerald-600 uppercase font-extrabold">Single Play</span>
+        <span class="text-base sm:text-lg font-black tracking-tight text-slate-800 group-hover:text-sky-700 transition-colors">
+          単発ガチャを引く（1回）
+        </span>
+      </button>
+
+      <!-- 10連ガチャボタン -->
+      <button
+        id="tenBtn"
+        type="button"
+        disabled
+        onclick="startGacha(10)"
+        class="group relative overflow-hidden rounded-2xl bg-gradient-to-r from-sky-500 via-cyan-500 to-emerald-500 text-white font-bold py-4 px-6 shadow-lg shadow-sky-500/25 border-2 border-white/60 hover:brightness-105 active:scale-[0.98] transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none flex flex-col items-center justify-center cursor-pointer"
+      >
+        <span class="text-[11px] font-display tracking-widest text-sky-100 uppercase font-extrabold">10-Track Medley</span>
+        <span class="text-base sm:text-lg font-black tracking-tight">
+          10連ガチャを引く（10回）
+        </span>
+      </button>
+    </section>
+
+    <!-- レア度基準の凡例 -->
+    <div class="flex flex-wrap justify-center gap-2 sm:gap-2.5 mb-8 text-[11px] sm:text-xs font-semibold">
+      <span class="px-3 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-700 shadow-2xs">SSR: 35,000B以上</span>
+      <span class="px-3 py-1 rounded-full bg-purple-50 border border-purple-300 text-purple-700 shadow-2xs">SR: 18,000B以上</span>
+      <span class="px-3 py-1 rounded-full bg-sky-50 border border-sky-300 text-sky-700 shadow-2xs">R: 9,000B以上</span>
+      <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-700 shadow-2xs">N: 9,000B未満</span>
+    </div>
+
+    <!-- レコード回転ローディングアニメーション -->
+    <div id="loadingOverlay" class="hidden w-full max-w-md py-12 flex flex-col items-center justify-center text-center">
+      <!-- レコード盤SVG -->
+      <div class="relative w-24 h-24 mb-5 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full bg-sky-300/30 blur-xl animate-pulse"></div>
+        <svg class="w-24 h-24 animate-spin-slow drop-shadow-md" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- 外周ディスク -->
+          <circle cx="50" cy="50" r="46" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+          <!-- レコードの溝 -->
+          <circle cx="50" cy="50" r="39" stroke="#334155" stroke-width="1"/>
+          <circle cx="50" cy="50" r="32" stroke="#334155" stroke-width="1"/>
+          <circle cx="50" cy="50" r="25" stroke="#334155" stroke-width="1"/>
+          <!-- 光沢ハイライト -->
+          <path d="M22 25 A 38 38 0 0 1 75 22" stroke="rgba(255,255,255,0.25)" stroke-width="3" stroke-linecap="round"/>
+          <!-- センターレーベル（ミント＆スカイ） -->
+          <circle cx="50" cy="50" r="16" fill="url(#labelGrad)"/>
+          <!-- センターホール -->
+          <circle cx="50" cy="50" r="4" fill="#f8fafc"/>
+          <defs>
+            <linearGradient id="labelGrad" x1="34" y1="34" x2="66" y2="66" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#38bdf8"/>
+              <stop offset="1" stop-color="#34d399"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <p class="text-base sm:text-lg font-bold tracking-wide text-slate-800 animate-pulse">
+        レコードを選曲中...
+      </p>
+      <p class="text-xs text-slate-500 mt-1">
+        Wikipediaの楽曲データを読み込んでいます
+      </p>
+    </div>
+
+    <!-- 単発ガチャ結果表示エリア -->
+    <section id="singleResultContainer" class="hidden w-full max-w-lg transition-all duration-300">
+      <!-- JavaScriptで動的にカードを生成 -->
+    </section>
+
+    <!-- 10連ガチャ結果表示エリア -->
+    <section id="tenResultContainer" class="hidden w-full transition-all duration-300">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 bg-white/80 backdrop-blur-sm border border-sky-200/80 p-4 rounded-2xl shadow-sm">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2 h-7 bg-gradient-to-b from-sky-500 to-emerald-400 rounded-full inline-block"></span>
+          <div>
+            <h2 class="text-lg sm:text-xl font-black tracking-tight text-slate-800">
+              10連ガチャ抽選結果
+            </h2>
+            <p id="tenSummaryBadge" class="text-xs sm:text-sm font-bold text-sky-700 mt-0.5"></p>
+          </div>
+        </div>
+
+        <!-- 10連結果Xシェアボタン -->
+        <a
+          id="tenShareBtn"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-sm transition-all"
+        >
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
+          </svg>
+          <span>10連結果をXでポスト</span>
+        </a>
+      </div>
+
+      <!-- 10枚のカードグリッド -->
+      <div id="tenCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4">
+        <!-- JavaScriptで動的に生成 -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- フッター -->
+  <footer class="w-full border-t border-sky-200/60 bg-white/60 backdrop-blur-xs py-6 px-4 text-center text-xs text-slate-500">
+    <p>データ出典: 日本語版 Wikipedia API（Category:スピッツの楽曲）</p>
+    <p class="mt-1">※本アプリはファンメイドの非公式Webアプリです。</p>
+  </footer>
+
+  <script>
+    // 楽曲オブジェクトの配列（{ rawTitle: 元の記事タイトル, cleanTitle: カッコ除去後の表示曲名 }）
+    let songCatalog = [];
+    // ガチャ実行中フラグ
+    let isDrawing = false;
+
+    // 日本語版Wikipedia API URL（Category:スピッツの楽曲）
+    const CATEGORY_API_URL = 'https://ja.wikipedia.org/w/api.php?action=query&list=categorymembers&cmtitle=Category:%E3%82%B9%E3%83%94%E3%83%83%E3%83%84%E3%81%AE%E6%A5%BD%E6%9B%B2&cmlimit=500&cmnamespace=0&format=json&origin=*';
+
+    /**
+     * Wikipedia特有の曖昧さ回避カッコ（例: "ロビンソン (曲)" -> "ロビンソン"）を除去して整形する
+     * @param {string} rawTitle - 元のWikipedia記事タイトル
+     * @returns {string} 整形後の曲名
+     */
+    function formatSongTitle(rawTitle) {
+      return rawTitle.replace(/\s*\([^()]*\)$/, '').trim();
+    }
+
+    /**
+     * 起動時にWikipediaカテゴリからスピッツの楽曲一覧を取得する
+     */
+    async function loadSongs() {
+      try {
+        const response = await fetch(CATEGORY_API_URL);
+        if (!response.ok) {
+          throw new Error('Wikipedia APIとの通信に失敗しました');
+        }
+
+        const data = await response.json();
+        const members = data?.query?.categorymembers || [];
+
+        // 「スピッツの楽曲一覧」などの一覧記事・関連ページを除外して楽曲カタログを構築
+        songCatalog = members
+          .map(item => item.title)
+          .filter(title => {
+            return !title.includes('一覧') &&
+                   !title.includes('ディスコグラフィ') &&
+                   !title.startsWith('Category:');
+          })
+          .map(rawTitle => ({
+            rawTitle: rawTitle,
+            cleanTitle: formatSongTitle(rawTitle)
+          }));
+
+        if (songCatalog.length === 0) {
+          throw new Error('有効な楽曲データが見つかりませんでした');
+        }
+
+        // ステータス表示を更新し、ボタンを有効化
+        document.getElementById('statusSpinner').classList.add('hidden');
+        document.getElementById('statusText').innerHTML =
+          `登録楽曲 <strong class="text-sky-700 font-display text-base mx-0.5">${songCatalog.length}</strong> 曲から抽選（Wikipedia連動）`;
+        document.getElementById('singleBtn').disabled = false;
+        document.getElementById('tenBtn').disabled = false;
+
+      } catch (error) {
+        console.error('Failed to load songs:', error);
+        document.getElementById('statusSpinner').classList.add('hidden');
+        document.getElementById('statusText').textContent = '楽曲データの読み込みに失敗しました';
+        showError('Wikipediaからの楽曲一覧取得に失敗しました。通信環境をご確認のうえ、ページを再読み込みしてください。');
+      }
+    }
+
+    /**
+     * エラーメッセージを表示する（alertの代替）
+     */
+    function showError(message) {
+      const errorBox = document.getElementById('errorBox');
+      const errorText = document.getElementById('errorText');
+      errorText.textContent = message;
+      errorBox.classList.remove('hidden');
+    }
+
+    /**
+     * エラーメッセージを非表示にする
+     */
+    function hideError() {
+      document.getElementById('errorBox').classList.add('hidden');
+    }
+
+    /**
+     * Wikipedia記事のバイト数（page.length）に応じてレア度とデザイン設定を返す
+     * @param {number} byteLength
+     */
+    function evaluateRarity(byteLength) {
+      const len = byteLength || 0;
+      if (len >= 35000) {
+        return {
+          rank: 'SSR',
+          label: '★ SSR ★',
+          subtitle: 'LEGENDARY MASTERPIECE',
+          cardBorder: 'border-amber-400 ring-4 ring-amber-300/40 shadow-xl shadow-amber-500/20',
+          headerBg: 'bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-amber-950',
+          badgeBg: 'bg-amber-50 text-amber-700 border-amber-300',
+          rankText: 'bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 bg-clip-text text-transparent drop-shadow-xs',
+          wikiBtnBg: 'bg-gradient-to-r from-amber-500 to-yellow-500 text-amber-950 hover:from-amber-400 hover:to-yellow-400'
+        };
+      } else if (len >= 18000) {
+        return {
+          rank: 'SR',
+          label: '★ SR ★',
+          subtitle: 'POPULAR SINGLE & TIE-UP',
+          cardBorder: 'border-purple-300 ring-2 ring-purple-200/60 shadow-lg shadow-purple-500/15',
+          headerBg: 'bg-gradient-to-r from-purple-500 via-fuchsia-500 to-indigo-500 text-white',
+          badgeBg: 'bg-purple-50 text-purple-700 border-purple-200',
+          rankText: 'text-purple-600',
+          wikiBtnBg: 'bg-purple-600 text-white hover:bg-purple-700'
+        };
+      } else if (len >= 9000) {
+        return {
+          rank: 'R',
+          label: '★ R ★',
+          subtitle: 'CLASSIC & STANDARD',
+          cardBorder: 'border-sky-300 ring-2 ring-sky-200/50 shadow-lg shadow-sky-500/15',
+          headerBg: 'bg-gradient-to-r from-sky-500 to-cyan-500 text-white',
+          badgeBg: 'bg-sky-50 text-sky-700 border-sky-200',
+          rankText: 'text-sky-600',
+          wikiBtnBg: 'bg-sky-600 text-white hover:bg-sky-700'
+        };
+      } else {
+        return {
+          rank: 'N',
+          label: 'N',
+          subtitle: 'HIDDEN GEM & ALBUM TRACK',
+          cardBorder: 'border-emerald-200 shadow-md shadow-emerald-900/5',
+          headerBg: 'bg-gradient-to-r from-slate-600 to-emerald-700 text-white',
+          badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          rankText: 'text-emerald-700',
+          wikiBtnBg: 'bg-emerald-600 text-white hover:bg-emerald-700'
+        };
+      }
+    }
+
+    /**
+     * HTMLエスケープ処理（XSS対策）
+     */
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /**
+     * ガチャを実行するメイン関数
+     * @param {number} count - 抽選回数（1 または 10）
+     */
+    async function startGacha(count) {
+      if (isDrawing || songCatalog.length === 0) return;
+
+      isDrawing = true;
+      hideError();
+
+      const singleBtn = document.getElementById('singleBtn');
+      const tenBtn = document.getElementById('tenBtn');
+      const loadingOverlay = document.getElementById('loadingOverlay');
+      const singleContainer = document.getElementById('singleResultContainer');
+      const tenContainer = document.getElementById('tenResultContainer');
+
+      // UIをローディング状態に切り替え
+      singleBtn.disabled = true;
+      tenBtn.disabled = true;
+      singleContainer.classList.add('hidden');
+      tenContainer.classList.add('hidden');
+      loadingOverlay.classList.remove('hidden');
+
+      try {
+        // 指定回数分ランダムに楽曲オブジェクトを選出
+        const drawnSongs = [];
+        for (let i = 0; i < count; i++) {
+          const randomIndex = Math.floor(Math.random() * songCatalog.length);
+          drawnSongs.push(songCatalog[randomIndex]);
+        }
+
+        // API問い合わせ用に重複を除いた元の記事タイトル一覧を作成
+        const uniqueRawTitles = [...new Set(drawnSongs.map(s => s.rawTitle))];
+        const titlesParam = uniqueRawTitles.map(t => encodeURIComponent(t)).join('|');
+
+        // 単発時は冒頭解説文（160文字）も取得、10連時は記事サイズ情報を一括取得
+        const propParam = count === 1
+          ? 'info|extracts&exintro=1&explaintext=1&exchars=160'
+          : 'info';
+        const detailApiUrl = `https://ja.wikipedia.org/w/api.php?action=query&titles=${titlesParam}&prop=${propParam}&format=json&origin=*`;
+
+        // レコード回転アニメーションを少し見せるための待機時間（480ms）と並行実行
+        const [response] = await Promise.all([
+          fetch(detailApiUrl),
+          new Promise(resolve => setTimeout(resolve, 480))
+        ]);
+
+        if (!response.ok) {
+          throw new Error('楽曲詳細データの取得に失敗しました');
+        }
+
+        const data = await response.json();
+        const pages = data?.query?.pages || {};
+
+        // 元の記事タイトルをキーにページ情報をマッピング
+        const pageMap = {};
+        Object.values(pages).forEach(page => {
+          pageMap[page.title] = page;
+        });
+
+        // 抽選順の最終結果データを生成
+        const results = drawnSongs.map(song => {
+          const pageInfo = pageMap[song.rawTitle] || { title: song.rawTitle, length: 0, extract: '' };
+          const length = pageInfo.length || 0;
+          return {
+            rawTitle: song.rawTitle,
+            cleanTitle: song.cleanTitle,
+            length: length,
+            extract: pageInfo.extract || '',
+            wikiUrl: `https://ja.wikipedia.org/wiki/${encodeURIComponent(song.rawTitle)}`,
+            rarity: evaluateRarity(length)
+          };
+        });
+
+        // 結果を描画
+        loadingOverlay.classList.add('hidden');
+        if (count === 1) {
+          renderSingleResult(results[0]);
+        } else {
+          renderTenResults(results);
+        }
+
+      } catch (error) {
+        console.error('Gacha execution error:', error);
+        loadingOverlay.classList.add('hidden');
+        showError('楽曲データの取得中にエラーが発生しました。もう一度ガチャを引いてみてください。');
+      } finally {
+        isDrawing = false;
+        singleBtn.disabled = false;
+        tenBtn.disabled = false;
+      }
+    }
+
+    /**
+     * 単発ガチャの結果カードを描画する
+     */
+    function renderSingleResult(item) {
+      const container = document.getElementById('singleResultContainer');
+      const r = item.rarity;
+
+      // X（旧Twitter）投稿用URLの生成
+      const tweetText = `【スピッツ曲ガチャ】\n${r.label}『${item.cleanTitle}』を引きました！🎵\n#スピッツ #SPITZ #スピッツ曲ガチャ\n`;
+      const shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweetText)}&url=${encodeURIComponent(window.location.href)}`;
+
+      const extractHtml = item.extract
+        ? `<div class="mt-4 p-4 rounded-2xl bg-sky-50/70 border border-sky-100 text-left text-xs sm:text-sm text-slate-600 leading-relaxed">
+             ${escapeHtml(item.extract)}
+           </div>`
+        : '';
+
+      container.innerHTML = `
+        <div class="bg-white/95 backdrop-blur-sm text-slate-800 rounded-3xl overflow-hidden border-2 ${r.cardBorder} transition-all">
+          <!-- カード上部レア度帯 -->
+          <div class="${r.headerBg} py-2.5 px-4 flex items-center justify-between text-xs sm:text-sm font-display font-black tracking-widest uppercase">
+            <span>SPITZ SONG GACHA</span>
+            <span>${r.label}</span>
+          </div>
+
+          <!-- カード本体 -->
+          <div class="p-6 sm:p-8 text-center">
+            <div class="inline-block px-3.5 py-1 rounded-full text-[11px] font-display font-bold tracking-wider border ${r.badgeBg} mb-2">
+              ${r.subtitle}
+            </div>
+
+            <div class="text-4xl sm:text-5xl font-display font-black tracking-tight ${r.rankText} my-1">
+              ${r.rank}
+            </div>
+
+            <h2 class="text-2xl sm:text-3xl md:text-4xl font-black text-slate-800 tracking-tight my-3 leading-snug">
+              ${escapeHtml(item.cleanTitle)}
+            </h2>
+
+            <p class="text-xs sm:text-sm font-medium text-slate-500">
+              Wikipedia記事ボリューム: <span class="font-display font-bold text-slate-700">${item.length.toLocaleString()}</span> バイト
+            </p>
+
+            ${extractHtml}
+
+            <!-- アクションボタン群（Wikipedia記事 & Xシェア） -->
+            <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <a
+                href="${item.wikiUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all ${r.wikiBtnBg}"
+              >
+                <span>Wikipediaで楽曲記事を見る</span>
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                </svg>
+              </a>
+
+              <a
+                href="${shareUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-sm transition-all"
+              >
+                <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
+                </svg>
+                <span>結果をXでポスト</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      `;
+
+      container.classList.remove('hidden');
+    }
+
+    /**
+     * 10連ガチャの結果一覧を描画する
+     */
+    function renderTenResults(items) {
+      const container = document.getElementById('tenResultContainer');
+      const grid = document.getElementById('tenCardsGrid');
+      const summaryBadge = document.getElementById('tenSummaryBadge');
+      const tenShareBtn = document.getElementById('tenShareBtn');
+
+      // レア度別の排出枚数を集計
+      const counts = { SSR: 0, SR: 0, R: 0, N: 0 };
+      items.forEach(item => {
+        counts[item.rarity.rank]++;
+      });
+
+      summaryBadge.textContent = `排出内訳：SSR ${counts.SSR}枚 / SR ${counts.SR}枚 / R ${counts.R}枚 / N ${counts.N}枚`;
+
+      // 一番レア度の高いピックアップ曲（または1曲目）をポスト文面に含める
+      const rankPriority = { SSR: 4, SR: 3, R: 2, N: 1 };
+      const bestPick = [...items].sort((a, b) => rankPriority[b.rarity.rank] - rankPriority[a.rarity.rank])[0];
+
+      const tenTweetText =
+        `【スピッツ曲ガチャ 10連結果】🎵\n` +
+        `SSR:${counts.SSR} / SR:${counts.SR} / R:${counts.R} / N:${counts.N}\n` +
+        `ピックアップ：${bestPick.rarity.label}『${bestPick.cleanTitle}』\n` +
+        `#スピッツ #SPITZ #スピッツ曲ガチャ\n`;
+      tenShareBtn.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tenTweetText)}&url=${encodeURIComponent(window.location.href)}`;
+
+      // 10枚のカードHTMLを生成
+      grid.innerHTML = items.map((item, index) => {
+        const r = item.rarity;
+        return `
+          <a
+            href="${item.wikiUrl}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group bg-white/95 backdrop-blur-xs text-slate-800 rounded-2xl overflow-hidden border-2 ${r.cardBorder} flex flex-col justify-between hover:-translate-y-1 transition-all duration-200"
+          >
+            <div>
+              <div class="${r.headerBg} py-1.5 px-3 flex items-center justify-between text-xs font-display font-black tracking-wider">
+                <span>#${index + 1}</span>
+                <span>${r.label}</span>
+              </div>
+              <div class="p-4 text-center">
+                <div class="text-xs font-display font-extrabold ${r.rankText} mb-1">
+                  ${r.rank}
+                </div>
+                <h3 class="text-base sm:text-lg font-black text-slate-800 group-hover:text-sky-600 transition-colors line-clamp-2 leading-snug min-h-[2.75rem] flex items-center justify-center">
+                  ${escapeHtml(item.cleanTitle)}
+                </h3>
+                <p class="text-[11px] text-slate-500 mt-1.5 font-medium">
+                  ${item.length.toLocaleString()} バイト
+                </p>
+              </div>
+            </div>
+
+            <div class="px-3 pb-3 pt-1 text-center">
+              <span class="inline-flex items-center justify-center gap-1 w-full py-1.5 px-2 rounded-xl text-[11px] font-bold bg-sky-50 text-sky-700 group-hover:bg-sky-600 group-hover:text-white transition-colors">
+                <span>Wikipediaを見る</span>
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                </svg>
+              </span>
+            </div>
+          </a>
+        `;
+      }).join('');
+
+      container.classList.remove('hidden');
+    }
+
+    // ページ読み込み時に楽曲データを取得
+    window.addEventListener('DOMContentLoaded', loadSongs);
+  </script>
+</body>
+</html>
